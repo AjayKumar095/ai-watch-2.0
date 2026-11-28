@@ -8,6 +8,7 @@ const {
 } = require("../services/certificateService");
 const { distinctAdmissionYears } = require("../services/admissionYearService");
 const { LEVEL_PATTERNS, formatAiLevel } = require("../utils/courseLevel");
+const { notifyCertificateIssued } = require("../services/notificationService"); // use your file's real path/name
 const logger = require("../utils/logger");
 
 const ROOT = { label: "Dashboard", url: "/admin/dashboard" };
@@ -73,6 +74,12 @@ exports.issue = async (req, res) => {
       entityId: cert.studentId,
       metadata: { programId: cert.programId, semesterNumber: cert.semesterNumber, admissionYear: cert.admissionYear, bulk: entries.length > 1 },
     });
+
+    // Only email on a newly created certificate, so re-issuing an existing
+    // one never notifies the student twice.
+    if (cert.created) {
+      await notifyCertificateIssued(cert.certificateId);
+    }
   }
   if (failed.length) {
     logger.error("Some certificate issuances failed", { failed });
@@ -135,14 +142,14 @@ exports.generate = async (req, res) => {
   // rather than storing junk on the certificate.
   const normalizedLevel = LEVEL_OPTIONS.find((l) => l.toLowerCase() === String(aiLevel || "").trim().toLowerCase()) || null;
 
-  let cert;
+  let cert, created;
   try {
-    cert = await generateCertificate({
+    ({ cert, created } = await generateCertificate({
       studentId, programId,
       semesterNumber: parseInt(semesterNumber, 10),
       admissionYear: parseInt(admissionYear, 10),
       aiLevel: normalizedLevel,
-    });
+    }));
   } catch (err) {
     return res.status(err.status || 500).redirect(`/admin/certificates/new?error=${encodeURIComponent(err.message)}`);
   }
@@ -151,6 +158,11 @@ exports.generate = async (req, res) => {
     userId: req.currentUser.id, action: "GENERATE_CERTIFICATE", entityType: "StudentProfile", entityId: studentId,
     metadata: { programId, semesterNumber },
   });
+
+  // Only email on a newly created certificate (not when an existing one is returned).
+  if (created) {
+    await notifyCertificateIssued(cert.id);
+  }
 
   res.redirect(`/admin/certificates/${cert.id}/download`);
 };

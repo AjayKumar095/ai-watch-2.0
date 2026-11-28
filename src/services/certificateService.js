@@ -195,7 +195,8 @@ async function checkEligibility({ studentId, programId, semesterNumber, admissio
  */
 async function generateCertificate({ studentId, programId, semesterNumber, admissionYear, aiLevel }) {
   const existing = await SemesterCertificate.findOne({ where: { studentId, programId, semesterNumber, admissionYear } });
-  if (existing) return existing;
+  // if (existing) return existing;
+     if (existing) return { cert: existing, created: false };
 
   const eligibility = await checkEligibility({ studentId, programId, semesterNumber, admissionYear });
   if (!eligibility.eligible) {
@@ -211,7 +212,16 @@ async function generateCertificate({ studentId, programId, semesterNumber, admis
     resolvedLevel = await resolveLevelForStudentScope({ studentId, programId, semesterNumber, admissionYear });
   }
 
-  return SemesterCertificate.create({
+  // return SemesterCertificate.create({
+  //   studentId,
+  //   programId,
+  //   semesterNumber,
+  //   admissionYear,
+  //   verificationCode,
+  //   aiLevel: resolvedLevel,
+  // });
+
+    const cert = await SemesterCertificate.create({
     studentId,
     programId,
     semesterNumber,
@@ -219,7 +229,10 @@ async function generateCertificate({ studentId, programId, semesterNumber, admis
     verificationCode,
     aiLevel: resolvedLevel,
   });
+  return { cert, created: true };
+
 }
+
 
 /**
  * Renders the actual PDF bytes for an already-issued SemesterCertificate,
@@ -448,8 +461,10 @@ async function issueCertificatesBulk(entries) {
   const failed = [];
   for (const entry of entries) {
     try {
-      const cert = await generateCertificate(entry);
-      issued.push({ ...entry, certificateId: cert.id });
+      // const cert = await generateCertificate(entry);
+      // issued.push({ ...entry, certificateId: cert.id });
+      const { cert, created } = await generateCertificate(entry);
+      issued.push({ ...entry, certificateId: cert.id, created });
     } catch (err) {
       failed.push({ ...entry, error: err.message });
     }
