@@ -21,6 +21,8 @@ const accountRoutes = require("./src/routes/account");
 const teacherRoutes = require("./src/routes/teacher");
 const studentRoutes = require("./src/routes/student");
 const adminRoutes = require("./src/routes/admin");
+const { startCertificateCron } = require("./src/services/certificateCron");
+
 
 const app = express();
 
@@ -116,6 +118,8 @@ app.use((err, req, res, next) => {
   }
   res.status(500).render("error", { title: "Something went wrong", message: "An unexpected error occurred." });
 });
+
+startCertificateCron(); // Certificate cron job
 
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
