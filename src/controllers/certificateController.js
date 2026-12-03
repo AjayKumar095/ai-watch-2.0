@@ -20,6 +20,7 @@ exports.list = async (req, res) => {
     SemesterCertificate.findAll({
       include: [{ model: StudentProfile, include: [User] }, Program],
       order: [["issuedAt", "DESC"]],
+      limit: 50,
     }),
     listEligibleUncertifiedStudents(),
   ]);
