@@ -73,8 +73,8 @@ async function runCertificateJob() {
 
 function startCertificateCron() {
   // every 15 minutes
-  cron.schedule("*/15 * * * *", runCertificateJob, { timezone: "Asia/Kolkata" });
-  logger.info("Certificate cron scheduled (every 15 min)");
+  cron.schedule("*/5 * * * *", runCertificateJob, { timezone: "Asia/Kolkata" });
+  logger.info("Certificate cron scheduled (every 5 min)");
 }
 
 module.exports = { startCertificateCron, runCertificateJob };
